@@ -121,7 +121,7 @@ local vt_citations_md = function(ac, ns, lines, iline)
     local kt = require("zotcite.config").get_key_type(vim.api.nvim_get_current_buf())
     -- One pattern for both modes; in zotero mode the token is then classified via
     -- parse_key so 8-char keys and "{title}{year}" template keys both resolve.
-    local kp = "@[%w%-\192-\244\128-\191]+"
+    local kp = "@[%w_%-\192-\244\128-\191]+"
     local a = ""
     for k, v in pairs(lines) do
         local i = 1
@@ -148,7 +148,7 @@ end
 local vt_citations_typ = function(ac, ns, lines, iline)
     local zotero = require("zotcite.zotero")
     local kt = require("zotcite.config").get_key_type(vim.api.nvim_get_current_buf())
-    local kp = "<[%w%-\192-\244\128-\191]+>"
+    local kp = "<[%w_%-\192-\244\128-\191]+>"
     local a = ""
     for k, v in pairs(lines) do
         local i = 1
@@ -168,7 +168,7 @@ local vt_citations_tex = function(ac, ns, lines, iline)
     local zotero = require("zotcite.zotero")
     local kt = require("zotcite.config").get_key_type(vim.api.nvim_get_current_buf())
     local kp1 = "\\%w*cit.*{"
-    local kp2 = "[%w%-\192-\244\128-\191]+"
+    local kp2 = "[%w_%-\192-\244\128-\191]+"
     local a = ""
     for k, v in pairs(lines) do
         local i = 1

@@ -101,7 +101,7 @@ local hover = function(lnum, char)
     local k = char
     local pre
     if vim.bo.filetype == "tex" or vim.bo.filetype == "rnoweb" then
-        pre = line:sub(1, k):match(".-([%w%-\192-\244\128-\191]-)$")
+        pre = line:sub(1, k):match(".-([%w_%-\192-\244\128-\191]-)$")
     else
         pre = line:sub(1, k):match(".*@(.*)")
     end
@@ -113,7 +113,7 @@ local hover = function(lnum, char)
     local ktnz = kt ~= "zotero"
     -- Match the whole token; get_ref_data (via parse_key) then classifies it as
     -- an 8-char Zotero key or a "{title}{year}" template key.
-    local key = subline:match("^([%w%-\192-\244\128-\191]+)")
+    local key = subline:match("^([%w_%-\192-\244\128-\191]+)")
     if not key then return {} end
     local ttl, doc = resolve(key)
     if not ttl then return {} end
