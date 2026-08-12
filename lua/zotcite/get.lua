@@ -97,7 +97,10 @@ local is_valid_char = function(c)
             or (c >= "a" and c <= "z")
             or c:byte(1, 1) > 127
     end
-    return c:find("[%w%-\192-\244\128-\191]")
+    -- Better BibTeX keys may contain an underscore (NIPS2017_3f5ee243). Other
+    -- punctuation is stripped when the key is loaded, so it must not be
+    -- accepted here: a trailing `.` would otherwise become part of the key.
+    return c:find("[%w_%-\192-\244\128-\191]")
 end
 
 local citation_key_vt = function(line, pos)

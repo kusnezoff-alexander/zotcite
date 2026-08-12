@@ -101,7 +101,7 @@ local hover = function(lnum, char)
     local k = char
     local pre
     if vim.bo.filetype == "tex" or vim.bo.filetype == "rnoweb" then
-        pre = line:sub(1, k):match(".-([%w%-\192-\244\128-\191]-)$")
+        pre = line:sub(1, k):match(".-([%w_%-\192-\244\128-\191]-)$")
     else
         pre = line:sub(1, k):match(".*@(.*)")
     end
@@ -111,7 +111,7 @@ local hover = function(lnum, char)
     local subline = pre .. pos
     local kt = require("zotcite.config").get_key_type(vim.api.nvim_get_current_buf())
     local ktnz = kt ~= "zotero"
-    local key = ktnz and subline:match("^([%w%-\192-\244\128-\191]+)")
+    local key = ktnz and subline:match("^([%w_%-\192-\244\128-\191]+)")
         or subline:match(
             "^([0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z])"
         )

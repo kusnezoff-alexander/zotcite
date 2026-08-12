@@ -120,7 +120,7 @@ local vt_citations_md = function(ac, ns, lines, iline)
     local kt = require("zotcite.config").get_key_type(vim.api.nvim_get_current_buf())
     local kp = kt == "zotero"
             and "@[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]"
-        or "@[%w%-\192-\244\128-\191]+"
+        or "@[%w_%-\192-\244\128-\191]+"
     local a = ""
     for k, v in pairs(lines) do
         local i = 1
@@ -146,7 +146,7 @@ local vt_citations_typ = function(ac, ns, lines, iline)
     local kt = require("zotcite.config").get_key_type(vim.api.nvim_get_current_buf())
     local kp = kt == "zotero"
             and "<[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]>"
-        or "<[%w%-\192-\244\128-\191]+>"
+        or "<[%w_%-\192-\244\128-\191]+>"
     local a = ""
     for k, v in pairs(lines) do
         local i = 1
@@ -166,7 +166,7 @@ local vt_citations_tex = function(ac, ns, lines, iline)
     local kp1 = "\\%w*cit.*{"
     local kp2 = kt == "zotero"
             and "[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]"
-        or "[%w%-\192-\244\128-\191]+"
+        or "[%w_%-\192-\244\128-\191]+"
     local a = ""
     for k, v in pairs(lines) do
         local i = 1

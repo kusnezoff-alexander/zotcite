@@ -117,7 +117,7 @@ end
 
 local get_typ_citations = function(kz)
     local kp = kz and "<[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]>"
-        or "<[%w%-\192-\244\128-\191]+>"
+        or "<[%w_%-\192-\244\128-\191]+>"
     local ckeys = {}
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
     for _, v in pairs(lines) do
@@ -134,7 +134,7 @@ end
 
 local get_md_citations = function(kz)
     local kp = kz and "@[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]"
-        or "@[%w%-\192-\244\128-\191]+"
+        or "@[%w_%-\192-\244\128-\191]+"
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
     local ckeys = {}
     for _, v in pairs(lines) do
@@ -152,7 +152,7 @@ end
 local get_tex_citations = function(kz)
     local kp1 = "\\%w*cit.*{"
     local kp2 = kz and "[0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z][0-9A-Z]"
-        or "[%w%-\192-\244\128-\191]+"
+        or "[%w_%-\192-\244\128-\191]+"
     local ckeys = {}
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
     for _, v in pairs(lines) do
