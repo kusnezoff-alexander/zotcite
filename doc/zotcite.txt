@@ -179,6 +179,13 @@ cache directory, set the value of `tmpdir`. Example:
 >lua
  tmpdir = '/dev/shm/zotcite-user_name'
 <
+							     *bib_relative_to*
+Zotcite will use the directory of the buffer being edited as the relative path
+to save Bib files, but you can change the relative path to the current working
+directory:
+>lua
+ bib_relative_to = "working_dir"
+<
 							   *tex_fallback_root*
 When editing LaTeX or Rnoweb documents, Zotcite first tries to find
 `\addbibresource{...}` in the current buffer, then in the file pointed by
@@ -379,8 +386,6 @@ or with `pip`:
 ------------------------------------------------------------------------------
 3.4. Syntax Highlighting                                *zotcite_highlighting*
 
-Syntax highlighting customization is done with Vim variables.
-
 								  *hl_cite_key*
 If you want to disable Zotcite's syntax highlighting of citation keys, put in
 your `config`:
@@ -450,9 +455,5 @@ If either the plugin does not work or you want easy access to the values of
 some internal variables, do the following command:
 >vim
  :Zinfo
-
-Note that, unless you are editing Quarto documents, Zotcite will not enable
-omni completion if any of the buffer's lines matches the regular pattern
-`^bibliography:.*\.bib` when the markdown file is read.
 
 			 vim:tw=78:ts=8:ft=help:norl

@@ -4,10 +4,18 @@ local M = {}
 
 local extract_addbibresource = function(lines)
     for _, v in pairs(lines) do
-        if v:find("\\addbibresource%{") then
-            local bib = v:gsub("\\addbibresource%{", "")
-            bib = bib:gsub("}.*", "")
-            return bib
+        local bib = v:match("\\addbibresource%{(.-)%}")
+        if bib then return bib end
+    end
+    return nil
+end
+
+local extract_bibliography_texcmd = function(lines)
+    for _, v in pairs(lines) do
+        local bibs = v:match("\\bibliography%{(.-)%}")
+        if bibs then
+            local first = bibs:match("([^,]+)")
+            return first .. ".bib"
         end
     end
     return nil
@@ -28,30 +36,28 @@ end
 
 local resolve_path = function(base_dir, path)
     if not path or path == "" then return path end
-    if path:match("^/") or path:match("^%a:[/\\]") then return path end
+    if path:find("^/") or path:find("^%a:[/\\]") then return path end
     return vim.fn.fnamemodify(base_dir .. "/" .. path, ":p")
 end
 
-local find_tex_bib = function()
+local find_tex_bib = function(dir)
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
-    local bufpath = vim.api.nvim_buf_get_name(0)
-    local bufdir = vim.fn.fnamemodify(bufpath, ":p:h")
 
-    local bib = extract_addbibresource(lines)
-    if bib then return resolve_path(bufdir, bib) end
+    local bib = extract_addbibresource(lines) or extract_bibliography_texcmd(lines)
+    if bib then return resolve_path(dir, bib) end
 
     local root = find_root_file(lines)
     if root then
-        local rootpath = resolve_path(bufdir, root)
+        local rootpath = resolve_path(dir, root)
         local rootlines = read_lines(rootpath)
         if not rootlines then
             zwarn("Failed to read TeX root: '" .. rootpath .. "'")
             return nil
         end
-        bib = extract_addbibresource(rootlines)
+        bib = extract_addbibresource(rootlines) or extract_bibliography_texcmd(rootlines)
         if not bib then
             zwarn(
-                "Could not find the '\\addbibresource' command in TeX root '"
+                "Could not find the '\\addbibresource' or '\bibliography' command in TeX root '"
                     .. rootpath
                     .. "'"
             )
@@ -61,36 +67,41 @@ local find_tex_bib = function()
     end
 
     local tfr = require("zotcite.config").get_config().tex_fallback_root
-    local fallback_root = vim.fn.fnamemodify(bufdir .. "/" .. tfr, ":p")
+    local fallback_root = vim.fn.fnamemodify(dir .. "/" .. tfr, ":p")
     local fallback_lines = read_lines(fallback_root)
-    bib = fallback_lines and extract_addbibresource(fallback_lines) or nil
+    bib = fallback_lines
+        and (
+            extract_addbibresource(fallback_lines)
+            or extract_bibliography_texcmd(fallback_lines)
+            or nil
+        )
     if bib then
         local rootdir = vim.fn.fnamemodify(fallback_root, ":p:h")
         return resolve_path(rootdir, bib)
     end
-    zwarn("Could not find the '\\addbibresource' command.")
+    zwarn("Could not find the '\\addbibresource' or '\\bibliography' command.")
     return nil
 end
 
-local find_typst_bib = function()
+local find_typst_bib = function(dir)
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
     for _, v in pairs(lines) do
         if v and v:find("#bibliography%(") then
-            return v:match('#bibliography%(%s*"(%S-)".*')
+            return resolve_path(dir, v:match('#bibliography%(%s*"(%S-)".*'))
         end
     end
     zwarn("Could not find the `#bibliography` identifier.")
     return nil
 end
 
-local find_markdown_bib = function()
+local find_markdown_bib = function(dir)
     local ybib = require("zotcite.get").yaml_field("bibliography", 0)
     if not ybib then
         zwarn("Could not find 'bibliography' field in YAML header.")
         return nil
     end
 
-    if type(ybib) == "string" then return ybib end
+    if type(ybib) == "string" then return resolve_path(dir, ybib) end
 
     local bib = nil
     if type(ybib) == "table" then
@@ -108,11 +119,15 @@ local find_markdown_bib = function()
 end
 
 local find_bib_fn = function()
-    if vim.bo.filetype == "typst" then return find_typst_bib() end
-    if vim.bo.filetype == "tex" or vim.bo.filetype == "rnoweb" then
-        return find_tex_bib()
+    local brt = require("zotcite.config").get_config().bib_relative_to
+    local dir = brt == "working_dir" and vim.uv.cwd()
+        or vim.fn.fnamemodify(vim.api.nvim_buf_get_name(0), ":p:h")
+    if vim.bo.filetype == "typst" then
+        return find_typst_bib(dir)
+    elseif vim.bo.filetype == "tex" or vim.bo.filetype == "rnoweb" then
+        return find_tex_bib(dir)
     end
-    return find_markdown_bib()
+    return find_markdown_bib(dir)
 end
 
 local get_typ_citations = function(_kz)
@@ -143,7 +158,8 @@ local get_md_citations = function(_kz)
         while true do
             local s, e = v:find(kp, i)
             if not s or not e then break end
-            table.insert(ckeys, v:sub(s + 1, e))
+            local prevchar = s > 1 and v:sub(s - 1, s - 1) or ""
+            if not prevchar:find("[%w/]") then table.insert(ckeys, v:sub(s + 1, e)) end
             i = e + 1
         end
     end
@@ -151,7 +167,10 @@ local get_md_citations = function(_kz)
 end
 
 local get_tex_citations = function(_kz)
-    local kp1 = "\\%w*cit.*{"
+    -- Non-greedy `.-` so a line with two or more \cite commands isn't collapsed
+    -- into a single match. One pattern for both key types; zotero-mode tokens
+    -- are classified downstream by zotero.parse_key.
+    local kp1 = "\\%w*cit.-{"
     local kp2 = "[%w%-\192-\244\128-\191]+"
     local ckeys = {}
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)

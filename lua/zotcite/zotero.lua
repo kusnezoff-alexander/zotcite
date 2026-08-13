@@ -48,6 +48,7 @@ local _zbt = {
     podcast = "Misc",
     presentation = "Misc",
     radioBroadcast = "Misc",
+    report = "TechReport",
     statute = "Misc",
     thesis = "Thesis",
     tvBroadcast = "Misc",
@@ -84,7 +85,7 @@ local _zbf = {
     forumTitle = "booktitle",
     genre = "type",
     history = "references",
-    institution = "publisher",
+    institution = "institution",
     interviewMedium = "medium",
     issue = "number",
     issuingAuthority = "authority",
@@ -101,6 +102,8 @@ local _zbf = {
     programmingLanguage = "type",
     publicationTitle = "booktitle",
     reporter = "booktitle",
+    reportNumber = "number",
+    reportType = "type",
     runningTime = "dimensions",
     seriesNumber = "number",
     session = "chapter-number",
@@ -670,7 +673,11 @@ local function get_bib_ref(item, entrykey)
             local names = {}
             for _, pair in pairs(e[aa]) do
                 local last, first = pair[1], pair[2]
-                table.insert(names, last .. ", " .. first)
+                if first and first ~= "" then
+                    table.insert(names, last .. ", " .. first)
+                else
+                    table.insert(names, "{" .. last .. "}")
+                end
             end
             table.insert(
                 ref,
@@ -693,6 +700,10 @@ local function get_bib_ref(item, entrykey)
         e["pages"] = string.gsub(e["pages"], "([0-9])-([0-9])", "%1--%2")
     end
     local dont = {
+        "added",
+        "citationKey",
+        "zotkey",
+        "citekey",
         "etype",
         "issued",
         "abstract",
@@ -709,7 +720,8 @@ local function get_bib_ref(item, entrykey)
         table.insert(dont, v)
     end
 
-    for f, val in pairs(e) do
+    local fkeys = {}
+    for f, _ in pairs(e) do
         local skip = false
         for _, d in pairs(dont) do
             if f == d then
@@ -717,10 +729,13 @@ local function get_bib_ref(item, entrykey)
                 break
             end
         end
-        if not skip then
-            local v = tostring(val):gsub("\n", " ")
-            table.insert(ref, "  " .. f .. " = {" .. v .. "},")
-        end
+        if not skip then table.insert(fkeys, f) end
+    end
+    table.sort(fkeys)
+    for _, f in ipairs(fkeys) do
+        local val = e[f]
+        local v = tostring(val):gsub("\n", " ")
+        table.insert(ref, "  " .. f .. " = {" .. v .. "},")
     end
     table.insert(ref, "}")
     table.insert(ref, "")
@@ -784,8 +799,13 @@ function M.update_bib(zkeys, bibf, ktype, verbose)
 
     f = io.open(bibf, "w")
     if f then
-        for _, v in pairs(bib) do
-            f:write(table.concat(v, "\n") .. "\n")
+        local keys = {}
+        for k in pairs(bib) do
+            table.insert(keys, k)
+        end
+        table.sort(keys)
+        for _, k in ipairs(keys) do
+            f:write(table.concat(bib[k], "\n") .. "\n")
         end
         f:close()
     end
@@ -1186,8 +1206,15 @@ end
 function M.info()
     local ntypes = {}
     local n = 0
+    local long = { size = 0 }
     for _, v in pairs(entry) do
         n = n + 1
+        if v.abstractNote and string.len(v.abstractNote) > 4000 then
+            if string.len(v.abstractNote) > long.size then
+                long.size = string.len(v.abstractNote)
+                long.citation = tostring(v.citekey)
+            end
+        end
         if ntypes[v.etype] then
             ntypes[v.etype] = ntypes[v.etype] + 1
         else
@@ -1206,6 +1233,7 @@ function M.info()
         ["n refs"] = n,
         ["types"] = ntypes,
     }
+    if long.size > 0 then r["longest abstract"] = long end
     return r
 end
 
