@@ -10,6 +10,7 @@ local sel_list = {}
 local citation = {
     start_col = 0,
     end_col = 0,
+    from_command = false,
 }
 
 local M = {}
@@ -174,27 +175,37 @@ local finish_citation = function(ref)
     )
     local colnr = citation.start_col + #cite
     vim.api.nvim_win_set_cursor(0, { rownr + 1, colnr })
-    vim.api.nvim_feedkeys("a", "n", false)
+    -- Coming from insert mode (<C-X><C-B>), resume insert after the key.
+    -- Coming from :Zseek the user was in normal mode and should stay there.
+    if not citation.from_command then vim.api.nvim_feedkeys("a", "n", false) end
     vim.schedule(require("zotcite.hl").citations)
 end
 
-M.citation = function()
-    local argmt = ""
-    local line = vim.api.nvim_get_current_line()
+--- Search for a reference and insert its citation key at the cursor.
+---@param argmt string? Optional search pattern. When non-nil the call comes
+--- from the normal-mode `:Zseek` command; when nil it comes from insert mode.
+M.citation = function(argmt)
+    citation.from_command = argmt ~= nil
     local last = vim.api.nvim_win_get_cursor(0)[2]
     citation.start_col = last
     citation.end_col = last
-    local c = line:sub(last, last):lower()
-    if (c >= "a" and c <= "z") or c > "\127" then
-        local first = last - 1
-        while first > 0 and ((c >= "a" and c <= "z") or c > "\127") do
-            first = first - 1
-            c = line:sub(first, first):lower()
+    if not citation.from_command then
+        -- Insert mode only: take the word under the cursor as the search
+        -- pattern and replace it with the citation key.
+        argmt = ""
+        local line = vim.api.nvim_get_current_line()
+        local c = line:sub(last, last):lower()
+        if (c >= "a" and c <= "z") or c > "\127" then
+            local first = last - 1
+            while first > 0 and ((c >= "a" and c <= "z") or c > "\127") do
+                first = first - 1
+                c = line:sub(first, first):lower()
+            end
+            argmt = line:sub(first + 1, last):lower()
+            citation.start_col = first
         end
-        argmt = line:sub(first + 1, last):lower()
-        citation.start_col = first
     end
-    seek.refs(argmt, finish_citation)
+    seek.refs(argmt or "", finish_citation)
 end
 
 M.abstract = function()
