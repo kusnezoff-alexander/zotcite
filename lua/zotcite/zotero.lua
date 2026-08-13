@@ -1241,17 +1241,16 @@ function M.get_match(ptrn, d)
         local e = entry[v]
         if e.citekey:lower():find(ptrn) == 1 then
             table.insert(p1, e)
-        elseif e.alastnm and e.alastnm[1] and e.alastnm[1][1]:lower():find(ptrn) == 1 then
+        elseif e.alastnm ~= "" and e.alastnm:lower():find(ptrn) == 1 then
             table.insert(p2, e)
         elseif e.title and e.title:lower():find(ptrn) == 1 then
             table.insert(p3, e)
         elseif e.citekey:lower():find(ptrn) and e.citekey:lower():find(ptrn) > 1 then
             table.insert(p4, e)
         elseif
-            e.alastnm
-            and e.alastnm[1]
-            and e.alastnm[1][1]:lower():find(ptrn)
-            and e.alastnm[1][1]:lower():find(ptrn) > 1
+            e.alastnm ~= ""
+            and e.alastnm:lower():find(ptrn)
+            and e.alastnm:lower():find(ptrn) > 1
         then
             table.insert(p5, e)
         elseif
