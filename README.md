@@ -1,5 +1,10 @@
 # Zotcite
 
+> [!Note]
+> This is a fork of [jalvesaq/zotcite](https://github.com/jalvesaq/zotcite).
+> See [FORK.md](FORK.md) for what diverges, which changes are queued to go
+> upstream, and how to merge upstream without breaking the fork-only bits.
+
 _Zotcite_ is a Neovim plugin that provides integration with Zotero for
 Markdown, Quarto, Rmd, vimwiki, Typst, LaTeX, and Rnoweb file types. With
 _zotcite_ you can:
