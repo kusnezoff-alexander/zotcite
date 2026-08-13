@@ -131,7 +131,7 @@ local find_bib_fn = function()
 end
 
 local get_typ_citations = function(_kz)
-    local kp = "<[%w%-\192-\244\128-\191]+>"
+    local kp = "<[%w_%-\192-\244\128-\191]+>"
     local ckeys = {}
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
     for _, v in pairs(lines) do
@@ -150,7 +150,7 @@ local get_md_citations = function(_kz)
     -- One pattern for both key types; zotero-mode tokens (8-char keys, possibly
     -- with a "#"/"-"/"+" suffix) and "{title}{year}" template keys are all
     -- resolved downstream in zotero.get_bib via parse_key.
-    local kp = "@[%w%-\192-\244\128-\191]+"
+    local kp = "@[%w_%-\192-\244\128-\191]+"
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
     local ckeys = {}
     for _, v in pairs(lines) do
@@ -171,7 +171,7 @@ local get_tex_citations = function(_kz)
     -- into a single match. One pattern for both key types; zotero-mode tokens
     -- are classified downstream by zotero.parse_key.
     local kp1 = "\\%w*cit.-{"
-    local kp2 = "[%w%-\192-\244\128-\191]+"
+    local kp2 = "[%w_%-\192-\244\128-\191]+"
     local ckeys = {}
     local lines = vim.api.nvim_buf_get_lines(0, 0, -1, true)
     for _, v in pairs(lines) do

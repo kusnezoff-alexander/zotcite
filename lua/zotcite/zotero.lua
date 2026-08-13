@@ -517,7 +517,13 @@ local function add_citekeys()
         local missing_ck = {}
         for _, v in pairs(entry) do
             if v.citationKey then
-                v.citekey = v.citationKey
+                -- Item metadata can leak punctuation into the key: an author
+                -- of "Reilly |" gives `reilly|17ThingsKnow2018`, which makes
+                -- Pandoc reject the whole bibliography, and a title of "C++20"
+                -- gives `josuttisC++20CompleteGuide2024`, whose `++` ends the
+                -- citation early so it renders as literal text. Keep only what
+                -- BibTeX and Pandoc both accept.
+                v.citekey = v.citationKey:gsub("[^%w_%-]", "")
             else
                 table.insert(
                     missing_ck,
