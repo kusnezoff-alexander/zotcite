@@ -53,6 +53,12 @@ test that fails on pristine upstream.
   edits never redrew. → `upstream-pr/stale-extmarks`, covered by
   `tests/hl_spec.lua`.
 
+- **`:Zseek` text is treated as a Lua pattern** (`lua/zotcite/zotero.lua`,
+  `get_match`). `find(ptrn)` without `plain`, so `-` is a lazy quantifier:
+  `:Zseek High-Order` never matches "High-Order-Preserving ...", and `(` / `%`
+  raise a pattern error. Fixed with plain `find`; covered by
+  `tests/zotero_spec.lua`. No `upstream-pr/*` branch yet.
+
 ### Proposed to upstream (behaviour changes)
 
 - **Insert-mode virtual text.** Neovim turns conceal off on the cursor line in

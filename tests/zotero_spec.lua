@@ -31,6 +31,28 @@ h.check(
     #zotero.get_match(s.citekey:sub(1, 5):lower(), bufname) > 0
 )
 
+-- The search text is literal. As a Lua pattern, "High-Order" never matched the
+-- title "High-Order-Preserving ..." (`h-` is a lazy quantifier), and "(" raised
+-- "unfinished capture", so any hyphenated or punctuated title was unfindable.
+local hyph
+for _, e in pairs(zotero.get_match("", bufname)) do
+    local w = e.title and e.title:match("%S*%a%-%a%S*")
+    if w then
+        hyph = { e = e, w = w }
+        break
+    end
+end
+if hyph then
+    local hits = zotero.get_match(hyph.w:lower(), bufname)
+    local found = false
+    for _, e in pairs(hits) do
+        if e.zotkey == hyph.e.zotkey then found = true end
+    end
+    h.check("matches a hyphenated title word '" .. hyph.w .. "'", found, #hits)
+end
+h.check("a lone '(' is a literal, not a pattern error", (pcall(zotero.get_match, "(", bufname)))
+h.check("'%' is a literal, not a pattern escape", (pcall(zotero.get_match, "%", bufname)))
+
 h.group("parse_key (zotero key_type)")
 local k1, sc1 = zotero.parse_key(s.zotkey .. "#" .. s.citekey)
 h.check("legacy '<zotkey>#<suffix>' -> zotero scheme", k1 == s.zotkey and sc1 == "zotero", {

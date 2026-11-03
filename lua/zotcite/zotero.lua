@@ -1279,20 +1279,29 @@ function M.get_match(ptrn, d)
     -- priority level
     local p1, p2, p3, p4, p5, p6 = {}, {}, {}, {}, {}, {}
 
+    -- The search text is literal, not a Lua pattern: titles are full of `-`,
+    -- `+`, `(`, `%` ... so "High-Order" must not be read as `h` repeated
+    -- lazily followed by "Order", and "(x" must not raise "unfinished capture".
     ptrn = ptrn:lower()
+    local function pos(str)
+        if not str or str == "" then return nil end
+        return str:lower():find(ptrn, 1, true)
+    end
+
     for _, v in ipairs(keys) do
         local e = entry[v]
-        if e.citekey:lower():find(ptrn) == 1 then
+        local ck, an, ti = pos(e.citekey), pos(e.alastnm), pos(e.title)
+        if ck == 1 then
             table.insert(p1, e)
-        elseif e.alastnm ~= "" and e.alastnm:lower():find(ptrn) == 1 then
+        elseif an == 1 then
             table.insert(p2, e)
-        elseif e.title and e.title:lower():find(ptrn) == 1 then
+        elseif ti == 1 then
             table.insert(p3, e)
-        elseif e.citekey:lower():find(ptrn) and e.citekey:lower():find(ptrn) > 1 then
+        elseif ck then
             table.insert(p4, e)
-        elseif e.alastnm ~= "" and e.alastnm:lower():find(ptrn) and e.alastnm:lower():find(ptrn) > 1 then
+        elseif an then
             table.insert(p5, e)
-        elseif e.title and e.title:lower():find(ptrn) and e.title:lower():find(ptrn) > 1 then
+        elseif ti then
             table.insert(p6, e)
         end
     end
